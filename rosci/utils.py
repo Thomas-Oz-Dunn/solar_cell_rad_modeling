@@ -103,6 +103,7 @@ def calc_InP_absorbtion_coeff_300K(frequency):
     eV = joules_to_eV(freq_to_energy(frequency))
 
     # Vectorized
+    # TODO-TD: check for valid values being passed in
     condlist = [eV > 1.58, (eV > 1.31) & (eV <= 1.58)]
     choicelist = [1.1e7 * np.exp(-9.9 / eV), 4e4 * np.sqrt(eV - 1.31)]
 

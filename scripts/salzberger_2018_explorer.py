@@ -2,6 +2,7 @@ import pandas as pd
 import argparse
 import matplotlib.pyplot as plt
 import numpy as np
+from pathlib import Path
 from scipy.optimize import curve_fit
 from textwrap import wrap
 
@@ -89,6 +90,11 @@ def main():
         description='Plot data from paper',
     )
     parser.add_argument(
+        '--data-path',
+        type=str,
+        default='./data/SalzbergerEtal2018.csv'
+    )
+    parser.add_argument(
         '--sr-niel-path',
         type=str,
         default='./data/SRNIEL_TABLE.csv'
@@ -98,7 +104,16 @@ def main():
         type=str,
         default='./processing/'
     )
+    parser.add_argument(
+        '--log-scale',
+        action='store_true',
+    )
     args = parser.parse_args()
+
+    proc_path = Path(args.proc_path)
+    proc_path.mkdir(parents=True, exist_ok=True)
+
+    log_scale = args.log_scale
 
     COLORS = {
         'electron': "#1f26b4",
@@ -106,7 +121,7 @@ def main():
     }
     MeV_MARKERS = {1: 'o', 3: 's', 10: 'd'}  # by energy (MeV)
 
-    df = pd.read_csv('./data/SalzbergerEtal2018.csv')
+    df = pd.read_csv(args.data_path)
     df.columns = [c.strip() for c in df.columns]
 
     # TODO-TD: logger instead of prints
@@ -118,7 +133,11 @@ def main():
     dfNIEL = pd.read_csv(args.sr_niel_path)
     dfNIEL.columns = [c.strip() for c in dfNIEL.columns]
 
-    df2 = df.merge(dfNIEL, on=['material', 'particle type', 'energy (MeV)'], how='left')
+    df2 = df.merge(
+        dfNIEL, 
+        on=['material', 'particle type', 'energy (MeV)'], 
+        how='left',
+    )
     df2['DDD'] = df2['fluence (e/cm^2)'].astype(float) * df2['NIEL (MeV cm^2/g)'].astype(float) 
 
     def plot_grouped(
@@ -219,19 +238,21 @@ def main():
     a1.set_xlabel('Fluence $(n/{cm}^{2})$')
     a1.set_ylabel('${L}_{n}$ (um)')
     a1.set_xscale('log')
-    # a1.set_yscale('log')
+    if log_scale:
+        a1.set_yscale('log')
     plt.tight_layout()
 
     a2.grid(ls='--', which='both')
     plot_grouped(a2, 'DDD', 'L_n', do_lin_fit=False, do_model_fit=True)
     a2.set_xlabel('DDD (MeV/g)')
     a2.set_xscale('log')
-    # a2.set_yscale('log')
+    if log_scale:
+        a2.set_yscale('log')
     f1.suptitle('${L}_{n}$ vs Fluence & DDD in GaAs')
 
     plt.tight_layout()
 
-    f1.savefig('./processing/L_n_fluence_DDD.png')
+    f1.savefig(proc_path / 'L_n_fluence_DDD.png')
     plt.close(f1)
 
     f2, (a1, a2) = plt.subplots(1, 2, figsize=(12, 6))
@@ -239,18 +260,20 @@ def main():
     plot_grouped(a1, 'fluence (e/cm^2)', 'L_p', True)
     a1.set_xlabel('Fluence $(n/{cm}^{2})$')
     a1.set_xscale('log')
-    # a1.set_yscale('log')
+    if log_scale:
+        a1.set_yscale('log')
     a1.set_ylabel('${L}_{p}$ (um)')
     plt.tight_layout()
 
     a2.set_xlabel('DDD (MeV/g)')
     a2.set_xscale('log')
-    # a2.set_yscale('log')
+    if log_scale:
+        a2.set_yscale('log')
     a2.grid(ls='--', which='both')
     plot_grouped(a2, 'DDD', 'L_p')
     f2.suptitle('${L}_{p}$ vs Fluence & DDD in GaAs')
     plt.tight_layout()
-    f2.savefig('./processing/L_p_fluence_DDD.png')
+    f2.savefig(proc_path / 'L_p_fluence_DDD.png')
     plt.close(f2)
 
     def I02_DDD_model(I_02_0, DDD, DDD_0):
@@ -264,7 +287,7 @@ def main():
     a1.grid(ls='--', which='both')
     plot_grouped(a1, 'DDD', 'I_02', True)
     a1.set_title('${I}_{02}$ vs DDD in GaAs')
-    f3.savefig('./processing/I02_DDD.png')
+    f3.savefig(proc_path / 'I02_DDD.png')
     plt.close(f3)
 
     f_eqe, a_eqe = plt.subplots(1, 1, figsize=(6, 6))
@@ -272,7 +295,7 @@ def main():
     # Excess carriers Δn ≈ 1e14 cm⁻³ (1e20 m⁻³), 
     # τ_eff ≈ 10 ns (1e-8 s)
     thickness1 = 2e-3
-    recomb_rate_SI = 1e20 / 1e-8  # 1e28 m⁻³ s⁻¹
+    recomb_rate_SI = 1e20 / 1e-8  # 1e28 m^-3 s^-1
     a_eqe = plot_spectral_eqe(
         thickness1, 
         recomb_rate_SI, 
@@ -294,11 +317,11 @@ def main():
         a_eqe,
     )
     a_eqe.legend()
-    f_eqe.savefig('./processing/InP_EQE.png')
+    f_eqe.savefig(proc_path / 'InP_EQE.png')
 
     # TODO-TD: GaAs absorption coefficient needed, but plot spectral
 
-    print('Plots can be found in ./processing/')
+    print(f'Plots can be found in {proc_path}')
 
 if __name__ == '__main__':
     main()

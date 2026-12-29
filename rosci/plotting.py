@@ -25,10 +25,8 @@ def plot_spectral_eqe(
     """
     spectrum_df = pd.read_csv(Path(spectrum_data_path), sep=r'\s+')
     material_df = pd.read_csv(Path(semiconductor_data_path))
-
     material_df['Bandgap (Eg)'] = (
         material_df['Bandgap (Eg)']
-        .str.replace(' eV', '')
         .astype(float)
     )
     eg_joules = eV_to_joules(

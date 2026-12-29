@@ -3,6 +3,9 @@
 import numpy as np
 import scipy.constants as const
 
+
+## Generic Physics
+
 def wavelength_to_freq(wavelength):
     return const.c / wavelength
 
@@ -79,6 +82,34 @@ def eqe(
     photon_energy = wavelength_to_energy(wavelength)
     return thickness * (absorption_coeff - photon_energy * recomb_rate / incident_power)
 
+def vegards_law(
+    a_A,
+    a_B,
+    x,
+    b=None
+):
+    """
+    Interpolate between materials
+    Lattice constant calculator
+
+    https://en.wikipedia.org/wiki/Vegard%27s_law
+    a_(A_(1-x)B_x) = (1-x) a_A + x a_B
+
+    Use b for bandgap bowing parameter
+    """
+    if b is None:
+        return (1-x) * a_A + x * a_B
+    else:
+        return (1-x) * a_A + x * a_B - b * x * (1 - x)
+
+
+def V_OC(I_SC, I_0, ideality=1, temperature=300):
+    logI = np.ln(I_SC / I_0 + 1)
+    return ideality * thermal_voltage(temperature) * logI
+
+
+## Paper specific
+
 def calc_InP_absorbtion_coeff_300K(frequency):
     """
     TODO-TD: GaAs equivalent?
@@ -129,31 +160,6 @@ def eqe_dynamic_alpha_InP_300K(
         recomb_rate,
         incident_power
     )
-
-def vegards_law(
-    a_A,
-    a_B,
-    x,
-    b=None
-):
-    """
-    Interpolate between materials
-    Lattice constant calculator
-
-    https://en.wikipedia.org/wiki/Vegard%27s_law
-    a_(A_(1-x)B_x) = (1-x) a_A + x a_B
-
-    Use b for bandgap bowing parameter
-    """
-    if b is None:
-        return (1-x) * a_A + x * a_B
-    else:
-        return (1-x) * a_A + x * a_B - b * x * (1 - x)
-
-
-def V_OC(I_SC, I_0, ideality=1, temperature=300):
-    logI = np.ln(I_SC / I_0 + 1)
-    return ideality * thermal_voltage(temperature) * logI
 
 def short_circuit_current(
     I_01, 
@@ -282,3 +288,5 @@ def parse_alloy_formula(formula, i):
 def parse_alloy_dict(alloy_formula):
     result, _ = parse_alloy_formula(alloy_formula, 0)
     return dict(result)
+
+

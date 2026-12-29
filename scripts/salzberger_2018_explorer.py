@@ -1,4 +1,5 @@
 import pandas as pd
+import argparse
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.optimize import curve_fit
@@ -83,6 +84,22 @@ def linear_log_log_fit(x, y):
 
 # TODO-TD: add flags for loglog vs linlin plotting
 def main():
+    parser = argparse.ArgumentParser(
+        prog='Salzberger2018 data explorer',
+        description='Plot data from paper',
+    )
+    parser.add_argument(
+        '--sr-niel-path',
+        type=str,
+        default='./data/SRNIEL_TABLE.csv'
+    )
+    parser.add_argument(
+        '--proc-path',
+        type=str,
+        default='./processing/'
+    )
+    args = parser.parse_args()
+
     COLORS = {
         'electron': "#1f26b4",
         'proton': "#d60303"
@@ -91,12 +108,14 @@ def main():
 
     df = pd.read_csv('./data/SalzbergerEtal2018.csv')
     df.columns = [c.strip() for c in df.columns]
+
+    # TODO-TD: logger instead of prints
     print("Rows:", len(df))
     print("Materials:", sorted(df['material'].unique()))
     print("Particle types:", sorted(df['particle type'].unique()))
     print("Energies (MeV):", sorted(df['energy (MeV)'].unique()))
 
-    dfNIEL = pd.read_csv('./data/SRNIEL_TABLE.csv')
+    dfNIEL = pd.read_csv(args.sr_niel_path)
     dfNIEL.columns = [c.strip() for c in dfNIEL.columns]
 
     df2 = df.merge(dfNIEL, on=['material', 'particle type', 'energy (MeV)'], how='left')

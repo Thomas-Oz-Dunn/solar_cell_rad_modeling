@@ -11,13 +11,12 @@ license = { text = "MIT" }
 authors = [
     { name = "Thomas Dunn", email = "thomasjohndunn@yahoo.com" }
 ]
-
 dependencies = [
     "numpy>=1.22.0",
     "matplotlib>=3.5.0",
     "pandas>=1.4.0",
     "scipy>=1.8.0",
-    "pytest"
+    "pytest",
 ]
 
 [project.optional-dependencies]
@@ -25,3 +24,6 @@ notebooks = [
     "jupyter",
     "ipython",
 ]
+
+[tool.setuptools.packages.find]
+include = ["rosci*"]

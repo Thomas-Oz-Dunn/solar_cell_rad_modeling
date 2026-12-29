@@ -4,14 +4,28 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from rosci.utils import eV_to_joules, energy_to_wavelength, eqe_dynamic_alpha_InP_300K, vegards_law
 
-def plot_spectral_eqe(thickness, recomb_rate, material, ax=None):
-    # TODO-TD: cut off frequency based on thickness?
-    if ax is None:
-        fig, ax = plt.subplots(1, 1)
+def plot_spectral_eqe(
+    thickness,
+    recomb_rate, 
+    material,
+    ax=None,
+    spectrum_data_path='./data/wmo.csv',
+    semiconductor_data_path='./data/semiconductors.csv',
+):
+    """
+    Plot spectral EQE
 
-    df = pd.read_csv(Path('./data/wmo.csv'), sep=r'\s+')
+    (Currently just InP model, need to extend to GaAs and other II-V alloys)
 
-    material_df = pd.read_csv(Path('./data/semiconductors.csv'))
+    TODO-TD: creat model derived from Livingston2024 
+    of all parameters that influence the spectral EQE
+
+    Parameters
+    ----------
+    """
+    spectrum_df = pd.read_csv(Path(spectrum_data_path), sep=r'\s+')
+    material_df = pd.read_csv(Path(semiconductor_data_path))
+
     material_df['Bandgap (Eg)'] = (
         material_df['Bandgap (Eg)']
         .str.replace(' eV', '')
@@ -25,11 +39,10 @@ def plot_spectral_eqe(thickness, recomb_rate, material, ax=None):
     )
     wavelength_m_eg = energy_to_wavelength(eg_joules.iloc[0])
 
-    wavelengths_nm = df['nm'].to_numpy()
+    wavelengths_nm = spectrum_df['nm'].to_numpy()
     wavelengths_m = wavelengths_nm * 1e-9
-    power_density = df['W/sm/nm'].to_numpy()
+    power_density = spectrum_df['W/sm/nm'].to_numpy()
 
-    print(wavelength_m_eg)
     eqe_vals = eqe_dynamic_alpha_InP_300K(
         thickness,
         wavelengths_m,
@@ -41,12 +54,15 @@ def plot_spectral_eqe(thickness, recomb_rate, material, ax=None):
         wavelengths_nm, 
         None,
     )
-    print(wavelengths_nm)
     eqe_vals = np.where(
         wavelengths_m <= wavelength_m_eg, 
         eqe_vals, 
         None,
     )
+
+    # TODO-TD: cut off frequency based on thickness?
+    if ax is None:
+        fig, ax = plt.subplots(1, 1)
 
     ax.plot(
         wavelengths_nm, 
@@ -177,6 +193,7 @@ def plot_bandgap_lattice_constant(
 
 
 def plot_bandgaps_on_spectrum(
+    spectrum_data_path='./data/wmo.csv',
     semiconductor_data='./data/semiconductors.csv', 
     ax=None
 ):
@@ -184,7 +201,7 @@ def plot_bandgaps_on_spectrum(
     Plot semiconductor bandgaps on solar spectrum
     """
     material_df = pd.read_csv(Path(semiconductor_data))
-    amo_df = pd.read_csv(Path('./data/wmo.csv'), delim_whitespace=True)
+    amo_df = pd.read_csv(Path(spectrum_data_path), delim_whitespace=True)
 
     material_df['Bandgap (Eg)'] = material_df['Bandgap (Eg)'].str.replace(' eV', '').astype(float)
 

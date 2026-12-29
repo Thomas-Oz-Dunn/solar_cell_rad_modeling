@@ -154,7 +154,13 @@ def V_OC(I_SC, I_0, ideality=1, temperature=300):
     logI = np.ln(I_SC / I_0 + 1)
     return ideality * thermal_voltage(temperature) * logI
 
-def short_circuit_current(I_01, I_02, V_OC, ideality_factor=1, temperature=300):
+def short_circuit_current(
+    I_01, 
+    I_02, 
+    V_OC, 
+    ideality_factor=1, 
+    temperature=300,
+):
     """
     Calculate short circuit current from multi diode model
 
@@ -178,7 +184,7 @@ def short_circuit_current(I_01, I_02, V_OC, ideality_factor=1, temperature=300):
             const.e is the elementary charge in C, 
             so k*T/e has units of volts, as required for V_t (the thermal voltage).
     """
-    V_t = (const.k * temperature) / const.e
+    V_t = thermal_voltage(temperature)
 
     # diffusion current in quasi-neutral region
     diffusion_current = I_01 * np.exp(V_OC / V_t) 
@@ -199,17 +205,28 @@ def diffusion_length_fluence(fluence, L_0, K_L):
     den = 1 + L_0 * L_0 * K_L * fluence
     return L_0 * np.sqrt(1 / den)
 
+
+## Alloy parsing utils
+
+# TODO-TD: sanity check util on electron orbital counts for stoichiometric calculation
+
 def get_number(formula, i):
+    """
+    Get number from alloy / chemical formualt
+
+    """
     num_str = ""
+
     # Collect digits and decimal points
     while i < len(formula) and (formula[i].isdigit() or formula[i] == '.'):
         num_str += formula[i]
         i += 1
-        
+
+    # Return 100% if
     if not num_str:
         return 1.0, i
         
-    # Convert to float if it contains a decimal, otherwise int
+    # Convert to float if it contains a decimal, otherwise assume int
     val = float(num_str) if '.' in num_str else int(num_str)
     
     # Check for optional percentage sign
@@ -220,6 +237,19 @@ def get_number(formula, i):
     return val, i
 
 def parse_alloy_formula(formula, i):
+    """
+    Parse an alloy formula into a dictionary of materials and percentages, recursively
+
+    Parameters
+    ----------
+    ally formula
+
+    Returns
+    -------
+    result
+    
+    i: level
+    """
     result = {}
     while i < len(formula):
         char = formula[i]
@@ -248,6 +278,6 @@ def parse_alloy_formula(formula, i):
             
     return result, i
 
-def parse_alloy(formula):
-    result, _ = parse_alloy_formula(formula, 0)
+def parse_alloy_dict(alloy_formula):
+    result, _ = parse_alloy_formula(alloy_formula, 0)
     return dict(result)
